@@ -1,0 +1,1278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tears of the Kingdom: Hyrule Invaders</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #020705;
+            color: #fff;
+            font-family: 'Press Start 2P', monospace;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        h1 {
+            color: #4ef2d2; 
+            font-size: 18px;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px #124035;
+            text-align: center;
+            letter-spacing: 2px;
+        }
+
+        #ui-container {
+            width: 800px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 5px;
+            font-size: 10px;
+        }
+
+        .player-panel {
+            padding: 5px;
+            border: 2px dashed #124035;
+            border-radius: 4px;
+            width: 240px;
+        }
+        #p1-panel { border-color: #4ef2d2; }
+        #p2-panel { border-color: #ffb74d; }
+        .hidden-ui { visibility: hidden; opacity: 0; }
+
+        #rupees { color: #4ef2d2; font-size: 12px; font-weight: bold; }
+        #wave { color: #ffeb3b; font-size: 12px; }
+         
+        .p1-color { color: #4ef2d2; }
+        .p2-color { color: #ffb74d; }
+        .charge-txt { color: #ffeb3b; }
+
+        #game-container {
+            position: relative;
+            width: 800px;
+            height: 500px;
+            border: 4px solid #4ef2d2;
+            box-shadow: 0 0 25px rgba(78, 242, 210, 0.2);
+            background-color: #030a07;
+        }
+
+        canvas {
+            display: block;
+            background: radial-gradient(circle, #091a14 0%, #020705 100%);
+        }
+
+        .screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: rgba(2, 7, 5, 0.95);
+            z-index: 10;
+        }
+
+        .hidden { display: none !important; }
+
+        .menu-row {
+            display: flex;
+            gap: 20px;
+            margin-top: 10px;
+        }
+
+        .test-panel {
+            margin: 15px 0;
+            padding: 10px;
+            border: 2px solid #ffeb3b;
+            background: rgba(58, 53, 0, 0.2);
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .test-panel label {
+            font-size: 9px;
+            color: #ffeb3b;
+        }
+
+        .test-panel input {
+            background: #020705;
+            border: 2px solid #ffeb3b;
+            color: #fff;
+            font-family: 'Press Start 2P', monospace;
+            font-size: 10px;
+            padding: 5px;
+            width: 50px;
+            text-align: center;
+        }
+
+        button {
+            font-family: 'Press Start 2P', monospace;
+            background-color: #124035;
+            color: #4ef2d2;
+            border: 3px solid #4ef2d2;
+            padding: 12px 20px;
+            font-size: 10px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.2s ease;
+        }
+
+        button:hover {
+            background-color: #4ef2d2;
+            color: #020705;
+            border-color: #fff;
+        }
+
+        button:disabled {
+            background-color: #222 !important;
+            color: #555 !important;
+            border-color: #444 !important;
+            cursor: not-allowed;
+        }
+
+        .btn-p2 {
+            border-color: #ffb74d;
+            color: #ffb74d;
+            background-color: #4a3000;
+        }
+        .btn-p2:hover {
+            background-color: #ffb74d;
+            color: #020705;
+            border-color: #fff;
+        }
+
+        #controls-info {
+            margin-top: 12px;
+            font-size: 9px;
+            color: #68857e;
+            text-align: center;
+            line-height: 1.8;
+            height: 40px;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 0.4; }
+            50% { opacity: 1; }
+            100% { opacity: 0.4; }
+        }
+        .ready-blink {
+            color: #ffeb3b;
+            animation: pulse 0.6s infinite;
+            font-weight: bold;
+        }
+
+        .compendium-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+            width: 100%;
+            margin-top: 10px;
+            margin-bottom: 10px;
+            max-height: 380px;
+            overflow-y: auto;
+            padding-right: 5px;
+        }
+        .compendium-card {
+            border: 2px solid #124035;
+            background: rgba(9, 26, 20, 0.6);
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            padding: 6px;
+            gap: 10px;
+        }
+        .compendium-canvas {
+            background: #020705;
+            border: 1px solid #4ef2d2;
+            image-rendering: pixelated;
+            flex-shrink: 0;
+        }
+        .compendium-info {
+            font-size: 7px;
+            line-height: 1.4;
+            color: #8faea7;
+        }
+        .compendium-name {
+            font-size: 8px;
+            color: #4ef2d2;
+            margin-bottom: 3px;
+            text-transform: uppercase;
+        }
+        .compendium-points {
+            color: #ffeb3b;
+            margin-bottom: 3px;
+        }
+
+        .shop-container {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            width: 90%;
+            margin: 15px 0;
+        }
+        .shop-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border: 2px solid #ffb74d;
+            background: rgba(74, 48, 0, 0.2);
+            padding: 10px;
+            border-radius: 4px;
+        }
+        .shop-desc {
+            font-size: 8px;
+            line-height: 1.5;
+            max-width: 480px;
+            color: #ffcc80;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>TEARS OF THE KINGDOM: INVADERS</h1>
+
+    <div id="ui-container">
+        <div id="p1-panel" class="player-panel">
+            <div class="p1-color">P1 LINK</div>
+            <div>LIFE: <span id="p1-hearts">❤️❤️❤️</span></div>
+            <div>SHLD: <span id="p1-shield">⬧⬧⬧</span></div>
+            <div>SWORD: <span id="p1-charge">1/10</span></div>
+        </div>
+         
+        <div style="text-align: center;">
+            <div id="rupees">RUPEES: <span id="score-val">0000</span></div>
+            <div id="wave">WAVE: <span id="wave-val">1</span></div>
+        </div>
+
+        <div id="p2-panel" class="player-panel">
+            <div class="p2-color">P2 ZELDA</div>
+            <div>LIFE: <span id="p2-hearts">❤️❤️❤️</span></div>
+            <div>SHLD: <span id="p2-shield">⬧⬧⬧</span></div>
+            <div>ARROW: <span id="p2-charge">1/10</span></div>
+        </div>
+    </div>
+
+    <div id="game-container">
+        <div id="start-screen" class="screen">
+            <h2 style="color: #4ef2d2; text-align: center; font-size: 16px; margin-bottom: 5px;">THE UPHEAVAL BEGINS</h2>
+            <p style="font-size: 8px; color: #8faea7; max-width: 600px; text-align: center; line-height: 1.8; margin-bottom: 5px;">
+                Ganon's forces are descending upon Hyrule! Select your quest configuration.<br>
+                <span style="color: #ffeb3b;">Every 10th attack fires spreading or piercing multi-strikes!</span>
+            </p>
+             
+            <div class="test-panel">
+                <label for="start-wave-input">DEBUG START WAVE:</label>
+                <input type="number" id="start-wave-input" value="1" min="1" max="99">
+            </div>
+
+            <div style="color: #fff; font-size: 10px; margin-bottom: 5px;">SINGLE PLAYER:</div>
+            <div class="menu-row" style="margin-top: 0; margin-bottom: 15px;">
+                <button id="btn-solo-link">PLAY AS LINK</button>
+                <button id="btn-solo-zelda" class="btn-p2">PLAY AS ZELDA</button>
+            </div>
+
+            <div style="color: #fff; font-size: 10px; margin-bottom: 5px;">MULTIPLAYER:</div>
+            <div class="menu-row" style="margin-top: 0; margin-bottom: 15px;">
+                <button id="btn-coop" style="border-color: #ffeb3b; color: #ffeb3b; background: #3a3500;">START CO-OP QUEST</button>
+            </div>
+
+            <button id="btn-open-index" style="border-color: #a1a1a1; color: #e0e0e0; background: #262626; padding: 8px 14px;">VIEW COMPENDIUM</button>
+        </div>
+
+        <div id="compendium-screen" class="screen hidden">
+            <h2 style="color: #ffeb3b; font-size: 14px; margin: 0;">HYRULE COMPENDIUM</h2>
+            <div class="compendium-grid" id="compendium-list"></div>
+            <button id="btn-close-index">BACK</button>
+        </div>
+
+        <div id="shop-screen" class="screen hidden">
+            <div style="display: flex; align-items: center; gap: 15px;">
+                <canvas id="beedle-avatar" width="48" height="48" style="background:#020705; border: 2px solid #ffb74d; image-rendering:pixelated;"></canvas>
+                <h2 style="color: #ffb74d; font-size: 14px; margin: 0;">BEEDLE'S MOBILE SHOP</h2>
+            </div>
+            <p style="font-size: 8px; color: #ffcc80; margin-top: 8px; text-align: center;">"Thaaank you! You saved me from those terrors! Care to look at my wares?"</p>
+            
+            <div class="shop-container">
+                <div class="shop-item">
+                    <div class="shop-desc">
+                        <strong style="color: #4ef2d2;">SHIELD CAPACITY UPGRADE</strong><br>
+                        Permanently increase maximum shield capacity by 1 and fully restore current shields.
+                    </div>
+                    <button id="buy-shield-btn">200 💎</button>
+                </div>
+                <div class="shop-item">
+                    <div class="shop-desc">
+                        <strong style="color: #4ef2d2;">HEART REGEN CHARM</strong><br>
+                        Passively restores 1 heart container every 5 wave completions.
+                    </div>
+                    <button id="buy-regen-btn">400 💎</button>
+                </div>
+                <div class="shop-item">
+                    <div class="shop-desc">
+                        <strong style="color: #4ef2d2;">WEAPON MASTERY UPGRADE</strong><br>
+                        Doubles base projectile damage. Basic shots pass cleanly through enemies if incoming damage exceeds their health.
+                    </div>
+                    <button id="buy-weapon-btn">600 💎</button>
+                </div>
+            </div>
+            <button id="btn-leave-shop" style="border-color: #fff; color: #fff; background: #222;">LEAVE SHOP</button>
+        </div>
+
+        <div id="gameover-screen" class="screen hidden">
+            <h2 id="gameover-title" style="color: #ff3b3b;">GAME OVER</h2>
+            <p id="gameover-msg" style="font-size: 10px; color: #fff; margin-top: 10px;"></p>
+            <button id="restart-btn" style="margin-top: 20px;">RETURN TO MAIN MENU</button>
+        </div>
+
+        <canvas id="gameCanvas" width="800" height="500"></canvas>
+    </div>
+
+    <div id="controls-info"></div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        ctx.imageSmoothingEnabled = false;
+
+        const scoreVal = document.getElementById('score-val');
+        const waveVal = document.getElementById('wave-val');
+         
+        const p1Panel = document.getElementById('p1-panel');
+        const p2Panel = document.getElementById('p2-panel');
+        const p1Hearts = document.getElementById('p1-hearts');
+        const p1Shield = document.getElementById('p1-shield');
+        const p1Charge = document.getElementById('p1-charge');
+
+        const p2Hearts = document.getElementById('p2-hearts');
+        const p2Shield = document.getElementById('p2-shield');
+        const p2Charge = document.getElementById('p2-charge');
+
+        const startScreen = document.getElementById('start-screen');
+        const compendiumScreen = document.getElementById('compendium-screen');
+        const shopScreen = document.getElementById('shop-screen');
+        const gameoverScreen = document.getElementById('gameover-screen');
+        const gameoverTitle = document.getElementById('gameover-title');
+        const gameoverMsg = document.getElementById('gameover-msg');
+        const controlsInfo = document.getElementById('controls-info');
+        const startWaveInput = document.getElementById('start-wave-input');
+
+        let gameRunning = false;
+        let isPaused = false;
+        let compendiumSource = 'title';
+        let gameMode = 'coop'; 
+        let score = 0;
+        let wave = 1;
+        let keys = {};
+        let lastTime = 0;
+
+        let enemiesDefeated = 0;
+        let powerupInterval = 15;
+        let gustVisualTimer = 0; 
+        let whiteFlashTimer = 0;
+        const SPECIAL_ATTACK_INTERVAL = 10;
+
+        const PLAYER_SPEED = 350; 
+        const BULLET_SPEED = 500;
+        const ENEMY_BULLET_SPEED = 240;
+        let enemyRows = 4;
+        let enemyCols = 8;
+
+        let p1 = {id: 'link', x: 0, y: 0, width: 40, height: 40, alive: true, lives: 3, maxLives: 3, shields: 3, maxShields: 3, attackCount: 0, damage: 1, hasRegen: false, doubleDamage: false, shieldUpgradeBought: false,  regenUpgradeBought: false, weaponUpgradeBought: false};
+
+let p2 = { id: 'zelda',
+ x: 0, y: 0, width: 40, height: 40, alive: true, lives: 3, maxLives: 3, shields: 3, maxShields: 3, attackCount: 0, damage: 1, hasRegen: false, doubleDamage: false, shieldUpgradeBought: false, regenUpgradeBought: false,  weaponUpgradeBought: false};
+
+        let playerBullets = [];
+        let enemies = [];
+        let enemyBullets = [];
+         
+        let enemyDirection = 1;
+        let baseEnemySpeed = 70;
+        let currentEnemySpeed = 70;
+        let enemyDropDistance = 15;
+        let enemyShootChance = 0.4;
+
+        let isBossWave = false;
+        let isGloomWave = false;
+        let phantomGanonSpawned = false;
+        let bossMaxHealth = 10;
+        let bossCurrentHealth = 10;
+        let isLynelPresent = false;
+        let lynelMaxHealth = 30;
+        let lynelCurrentHealth = 30;
+
+        // Fully comprehensive, non-breaking canvas color palette dictionary
+        const pixelPalette = {
+            'b': '#9e3a2b', 'B': '#cc4c39', 'h': '#5c4033', 'M': '#8b5a2b', 
+            'c': '#1e5e4e', 'C': '#36a388', 'Y': '#ffeb3b', 'w': '#ffffff', 
+            'k': '#111111', 'g': '#777777', 'O': '#ff7700', 'G': '#43a047', 
+            'E': '#2e7d32', 'F': '#ffcc80', 'f': '#ffb74d', 'H': '#ffb300', 
+            'S': '#e0e0e0', 'D': '#9e9e9e', 'A': '#00acc1', 'R': '#7a1f1d', 
+            'p': '#e57373', 'X': '#ffd54f', 'o': '#3b82f6', 'N': '#1d4ed8',
+            'L': '#4a4a4a', 'l': '#a1a1a1', 'r': '#d32f2f', 'V': '#5c134f',
+            'z': '#e040fb', 'Z': '#ffb74d', 'U': '#fff59d', 'P': '#300030',
+            'q': '#2a3d30', 'Q': '#4d6354', 'y': '#d4c594', 'K': '#262626', 
+            'j': '#595959', 'i': '#ff4500', 'm': '#ad1457', 'x': '#d2691e',
+            'ex':'#ff5555', 'v': '#9c27b0'
+        };
+
+        const ART_LINK = ['...HH...','..HFFFH.','..FkFkF.','...EEE...','.AGGGGA.','..GGGG..','..D..D..','.SS..SS.'];
+        const ART_ZELDA = ['...ZZ...','..ZUUUZ.','..UfUfU.','...VVV...','.zVVVVz.','..zzzz..','..S..S..','.SS..SS.'];
+        const ART_BOKOBLIN = ['....w...','...ww...','..bbbb..','.bkbkkb.','bbbbbbbb','.bbbbbb.','..b..b..','.b....b.'];
+        const ART_HORRIBLIN = ['h......h','hh.hh.hh','.hhhhhbb','hkMhkMMM','MMMMMMMM','.MMMMMM.','..M..M..','.M....M.'];
+        const ART_CONSTRUCT = ['..CCCC..','.CgYgYCC.','CCCCCCCC','ccckkccc','.cccccc.','..cccc..','...cc...','..c..c..'];
+        const ART_MOBLIN = ['..NNNN..','.NkoooKN.','NNNNNNNN','NooonooN','.NooooN.','..NNNN..','..N..N..','.NN..NN.'];
+        const ART_BOSS_BOKOBLIN = ['.....XX.....','....XXXX....','...RRwRRR...','..RRwwwwRR..','.RRRkkRkkRR.','RRRRRppRRRRR','RRRppppppRRR','.RRkkkkkkRR.','..RRRRRRRR..','...RwwwwR...','...R....R...','..RR....RR..'];
+        const ART_LYNEL = ['....LLLL....','...LrrwwL...','..LwkkkkwL..','.LlllwwlllL.','LllllllllllL','LllLllLlLllL','.LLLLLLLLLL.','..Lll..llL..','..Lll..llL..','.LLll..llLL.','.Lll....llL.','LLll....llLL'];
+        const ART_LIZALFOS = ['...yy...','..yqqy..','.yqQqQqy','qqqqqqqq','qQQQQQ..','.qQqq...','..q..q..','.qq..qq.'];
+        const ART_OCTOROK = ['...jj...','..KKKK..','.KjKiJKK.','KKKKKKKK','KKjKjKKK','..K..K..','..K..K..','........'];
+        const ART_BEEDLE = ['...gggg...','..gffffg..','..fkgkfg..','...fGgf...','..GGGGGG..','..GGGGGG..','...G..G...','..GG..GG..'];
+        
+        const ART_GLOOM_HAND = [
+            '....r......r....', '....rr....rr....', '....rV....Vr....', '....rV.rr.Vr....',
+            '..r.VV.rV.VV.r..', '..rrVVrVVrVVrr..', '..rVVVVVVVVVVr..', '..rrVVVVVVVVrr..',
+            '...rVVVVVVVVr...', '...rVVrOOvVVr...', '..rrVVrkXkVVrr..', '..rVVVrkXkVVVr..',
+            '..rVVVVrOOrVVr..', '..rrVVVVVVVVrr..', '..rVVVVVVVVr...', '....rVVVVVVr....',
+            '....rVVVVVVr....', '.....rVVVVr.....', '.....rVVVVr.....', '......rVVr......',
+            '......rVVr......', '.....rVVVVr.....', '....rVVVVVVr....', '....rrrrrrrr....'
+        ];
+
+        const ART_PHANTOM_GANON = [
+            '....kkVVkk....', '...kkrVVrkk...', '..kkrrrrrrkk..', '.kkrrkXkXkrrkk.',
+            'kkrVrkXkXkrVrkk', 'kkrrrrkkrrrrkk', '.PPrrPPPPpprr..', '..PrrPkkPprr..',
+            '..PrrkVVkprr..', '..PPrrrrrrrP..', '...Prr....rr...', '..PPrr....rrP..'
+        ];
+
+        const COMPENDIUM_DATA = [
+            { name: "Bokoblin", points: "10", size: 36, matrix: ART_BOKOBLIN, desc: "Common vanguard foot soldier." },
+            { name: "Octorok", points: "20", size: 36, matrix: ART_OCTOROK, desc: "Aquatic precision sniper." },
+            { name: "Lizalfos", points: "30", size: 36, matrix: ART_LIZALFOS, desc: "Agile, rapid tactical brawler." },
+            { name: "Horriblin", points: "35", size: 36, matrix: ART_HORRIBLIN, desc: "Ceiling-dweller found in advanced squads." },
+            { name: "Construct", points: "40", size: 36, matrix: ART_CONSTRUCT, desc: "Rogue mechanical guardian relic." },
+            { name: "Moblin", points: "50", size: 36, matrix: ART_MOBLIN, desc: "Heavy elite force infantry assignment." },
+            { name: "Gloom Hand", points: "150", size: 36, matrix: ART_GLOOM_HAND, isVertical: true, desc: "Multi-hit horror from deep abysses." },
+            { name: "Boss Boko", points: "Wave×100", size: 36, matrix: ART_BOSS_BOKOBLIN, desc: "Overlord throwing crushing boulders." },
+            { name: "Lynel", points: "Wave×150", size: 36, matrix: ART_LYNEL, desc: "Apex centaur executing 5-way volleys." },
+            { name: "Phantom Ganon", points: "1000", size: 36, matrix: ART_PHANTOM_GANON, desc: "The Demon King's shadow. Spawns when Gloom Hands die." }
+        ];
+
+        window.addEventListener('keydown', e => {
+            if (!gameRunning) {
+                if (!compendiumScreen.classList.contains('hidden') && e.code === 'Escape') {
+                    closeCompendium();
+                }
+                return;
+            }
+            if (e.code === 'Escape' || e.code === 'KeyP') { 
+                if (!compendiumScreen.classList.contains('hidden')) {
+                    closeCompendium();
+                } else if (shopScreen.classList.contains('hidden')) {
+                    isPaused = !isPaused; 
+                }
+                return; 
+            }
+            if (isPaused || !compendiumScreen.classList.contains('hidden') || !shopScreen.classList.contains('hidden')) return;
+
+            if (p1.alive && (gameMode === 'link' || gameMode === 'coop')) {
+                if (e.code === 'Space' && !keys['Space']) fireBullet(p1, '#4ef2d2');
+            }
+            if (p2.alive && (gameMode === 'zelda' || gameMode === 'coop')) {
+                if (e.code === 'KeyW' && !keys['KeyW']) fireBullet(p2, '#ffffff');
+            }
+            keys[e.code] = true;
+        });
+        window.addEventListener('keyup', e => keys[e.code] = false);
+         
+        document.getElementById('btn-solo-link').addEventListener('click', () => startSetup('link'));
+        document.getElementById('btn-solo-zelda').addEventListener('click', () => startSetup('zelda'));
+        document.getElementById('btn-coop').addEventListener('click', () => startSetup('coop'));
+        document.getElementById('restart-btn').addEventListener('click', () => {
+            gameoverScreen.classList.add('hidden');
+            startScreen.classList.remove('hidden');
+        });
+
+        document.getElementById('btn-open-index').addEventListener('click', () => openCompendium('title'));
+        document.getElementById('btn-close-index').addEventListener('click', closeCompendium);
+
+        document.getElementById('buy-shield-btn').addEventListener('click', () => purchaseShopItem('shield', 200));
+        document.getElementById('buy-regen-btn').addEventListener('click', () => purchaseShopItem('regen', 400));
+        document.getElementById('buy-weapon-btn').addEventListener('click', () => purchaseShopItem('weapon', 600));
+        document.getElementById('btn-leave-shop').addEventListener('click', () => {
+            shopScreen.classList.add('hidden');
+            startNextWave();
+        });
+
+        function openCompendium(source) {
+            compendiumSource = source;
+            if (source === 'title') {
+                startScreen.classList.add('hidden');
+            }
+            compendiumScreen.classList.remove('hidden');
+            renderCompendiumCards();
+        }
+
+        function closeCompendium() {
+            compendiumScreen.classList.add('hidden');
+            if (compendiumSource === 'title') {
+                startScreen.classList.remove('hidden');
+            } else {
+                isPaused = true;
+            }
+        }
+
+        function renderCompendiumCards() {
+            const listContainer = document.getElementById('compendium-list');
+            listContainer.innerHTML = '';
+
+            COMPENDIUM_DATA.forEach((entry, idx) => {
+                const card = document.createElement('div');
+                card.className = 'compendium-card';
+
+                let cW = entry.isVertical ? 26 : 36;
+                let cH = 36;
+
+                const cId = `comp-canvas-${idx}`;
+                card.innerHTML = `
+                    <canvas id="${cId}" class="compendium-canvas" width="${cW}" height="${cH}"></canvas>
+                    <div class="compendium-info">
+                        <div class="compendium-name">${entry.name}</div>
+                        <div class="compendium-points">${entry.points} PTS</div>
+                        <div>${entry.desc}</div>
+                    </div>
+                `;
+                listContainer.appendChild(card);
+
+                const c = document.getElementById(cId);
+                const cCtx = c.getContext('2d');
+                cCtx.imageSmoothingEnabled = false;
+                drawPixelSpriteOnContext(cCtx, entry.matrix, 0, 0, cW, cH);
+            });
+        }
+
+        function openShopScreen() {
+            isPaused = false;
+            shopScreen.classList.remove('hidden');
+            
+            const sCanvas = document.getElementById('beedle-avatar');
+            const sCtx = sCanvas.getContext('2d');
+            sCtx.clearRect(0,0,48,48);
+            sCtx.imageSmoothingEnabled = false;
+            drawPixelSpriteOnContext(sCtx, ART_BEEDLE, 0, 0, 48, 48);
+
+            updateShopButtons();
+        }
+
+        function updateShopButtons() {
+
+    let shieldOwned;
+    let regenOwned;
+    let weaponOwned;
+
+    if (gameMode === 'coop') {
+
+        shieldOwned = p1.shieldUpgradeBought && p2.shieldUpgradeBought;
+        regenOwned = p1.regenUpgradeBought && p2.regenUpgradeBought;
+        weaponOwned = p1.weaponUpgradeBought && p2.weaponUpgradeBought;
+
+    } else {
+
+        const player = (gameMode === 'link') ? p1 : p2;
+
+        shieldOwned = player.shieldUpgradeBought;
+        regenOwned = player.regenUpgradeBought;
+        weaponOwned = player.weaponUpgradeBought;
+    }
+
+    const shieldBtn = document.getElementById('buy-shield-btn');
+    const regenBtn = document.getElementById('buy-regen-btn');
+    const weaponBtn = document.getElementById('buy-weapon-btn');
+
+    shieldBtn.disabled = shieldOwned || score < 200;
+    regenBtn.disabled = regenOwned || score < 400;
+    weaponBtn.disabled = weaponOwned || score < 600;
+
+    shieldBtn.textContent = shieldOwned ? "OWNED" : "200 💎";
+    regenBtn.textContent = regenOwned ? "OWNED" : "400 💎";
+    weaponBtn.textContent = weaponOwned ? "OWNED" : "600 💎";
+}
+
+       function purchaseShopItem(type, cost) {
+
+    if (score < cost)
+        return;
+
+    let owned = false;
+
+    if (gameMode === 'coop') {
+
+        if (type === 'shield')
+            owned = p1.shieldUpgradeBought && p2.shieldUpgradeBought;
+
+        else if (type === 'regen')
+            owned = p1.regenUpgradeBought && p2.regenUpgradeBought;
+
+        else if (type === 'weapon')
+            owned = p1.weaponUpgradeBought && p2.weaponUpgradeBought;
+
+    } else {
+
+        const player = (gameMode === 'link') ? p1 : p2;
+
+        if (type === 'shield')
+            owned = player.shieldUpgradeBought;
+
+        else if (type === 'regen')
+            owned = player.regenUpgradeBought;
+
+        else if (type === 'weapon')
+            owned = player.weaponUpgradeBought;
+    }
+
+    if (owned)
+        return;
+
+    score -= cost;
+
+    if (gameMode === 'link' || gameMode === 'coop')
+        applyUpgrade(p1, type);
+
+    if (gameMode === 'zelda' || gameMode === 'coop')
+        applyUpgrade(p2, type);
+
+    updateUI();
+    updateShopButtons();
+}
+
+       function applyUpgrade(playerObj, type) {
+
+    if (type === 'shield') {
+        playerObj.maxShields++;
+        playerObj.shields = playerObj.maxShields;
+        playerObj.shieldUpgradeBought = true;
+    }
+
+    else if (type === 'regen') {
+        playerObj.hasRegen = true;
+        playerObj.regenUpgradeBought = true;
+    }
+
+    else if (type === 'weapon') {
+        playerObj.doubleDamage = true;
+        playerObj.damage = 2;
+        playerObj.weaponUpgradeBought = true;
+    }
+}
+
+        function startSetup(mode) {
+            gameMode = mode;
+            startScreen.classList.add('hidden');
+            gameoverScreen.classList.add('hidden');
+            compendiumScreen.classList.add('hidden');
+            shopScreen.classList.add('hidden');
+             
+            if (gameMode === 'link') {
+                p1Panel.classList.remove('hidden-ui');
+                p2Panel.classList.add('hidden-ui');
+                controlsInfo.innerHTML = `<strong>Controls:</strong> [🡐 / 🡒] to Move | [SPACE] to Fire | [ESC / P] Menu / Index`;
+                enemyCols = 6; powerupInterval = 10;
+            } else if (gameMode === 'zelda') {
+                p1Panel.classList.add('hidden-ui');
+                p2Panel.classList.remove('hidden-ui');
+                controlsInfo.innerHTML = `<strong>Controls:</strong> [A / D] to Move | [W] to Fire | [ESC / P] Menu / Index`;
+                enemyCols = 6; powerupInterval = 10;
+            } else {
+                p1Panel.classList.remove('hidden-ui');
+                p2Panel.classList.remove('hidden-ui');
+                controlsInfo.innerHTML = `<strong>P1:</strong> [🡐 / 🡒], [SPACE] | <strong>P2:</strong> [A / D], [W] | [ESC / P] Menu & Index`;
+                enemyCols = 8; powerupInterval = 15;
+            }
+
+            let parsedWave = parseInt(startWaveInput.value, 10);
+            if (isNaN(parsedWave) || parsedWave < 1) parsedWave = 1;
+            wave = parsedWave;
+
+            initGame(true);
+            gameRunning = true;
+            lastTime = performance.now();
+            requestAnimationFrame(gameLoop);
+        }
+
+        function initGame(fullReset = true) {
+            if (fullReset) {
+                score = 0; enemiesDefeated = 0; gustVisualTimer = 0; whiteFlashTimer = 0;
+                isPaused = false;
+                p1.alive = (gameMode === 'link' || gameMode === 'coop');
+                p1.lives = 3; p1.maxLives = 3; p1.shields = 3; p1.maxShields = 3; p1.attackCount = 0; p1.damage = 1; p1.hasRegen = false; p1.doubleDamage = false; p1.shieldUpgradeBought = false; p1.regenUpgradeBought = false; 			p1.weaponUpgradeBought = false;
+                p2.alive = (gameMode === 'zelda' || gameMode === 'coop');
+                p2.lives = 3; p2.maxLives = 3; p2.shields = 3; p2.maxShields = 3; p2.attackCount = 0; p2.damage = 1; p2.hasRegen = false; p2.doubleDamage = false; p2.shieldUpgradeBought = false; p2.regenUpgradeBought = false; 			p2.weaponUpgradeBought = false;
+            }
+             
+            playerBullets = []; enemyBullets = []; enemies = []; enemyDirection = 1;
+            phantomGanonSpawned = false;
+
+            p1.x = gameMode === 'coop' ? canvas.width / 2 - 60 : canvas.width / 2 - 20;
+            p1.y = canvas.height - 60;
+            p2.x = gameMode === 'coop' ? canvas.width / 2 + 20 : canvas.width / 2 - 20;
+            p2.y = canvas.height - 60;
+
+            isGloomWave = (wave === 15);
+            isBossWave = (wave % 3 === 0) && !isGloomWave;
+            let isMoblinWave = (wave % 2 === 0) && !isBossWave && !isGloomWave; 
+            
+            let isLynelSoloWave = isBossWave && (wave % 9 === 0);
+            isLynelPresent = isBossWave && ((wave / 3) % 2 === 0) && gameMode === 'coop' && !isLynelSoloWave;
+
+            if (isGloomWave) {
+                currentEnemySpeed = 135; 
+                enemyShootChance = 2.6; 
+                const totalHands = 5;
+                const spacingX = 110;
+                const startX = (canvas.width - ((totalHands - 1) * spacingX + 40)) / 2;
+
+                for (let i = 0; i < totalHands; i++) {
+                    enemies.push({
+                        x: startX + i * spacingX, y: 60,
+                        width: 40, height: 60, 
+                        type: { name: 'Gloom Hand', points: 150, matrix: ART_GLOOM_HAND },
+                        alive: true, isBoss: false, health: 10, maxHealth: 10
+                    });
+                }
+            } else if (isBossWave) {
+                let scalingMult = gameMode === 'coop' ? 8 : 5;
+                currentEnemySpeed = 90 + (wave * 5); 
+                enemyShootChance = 1.2 + (wave * 0.1); 
+
+                if (isLynelSoloWave) {
+                    lynelMaxHealth = Math.floor(wave * scalingMult * 1.5);
+                    lynelCurrentHealth = lynelMaxHealth;
+                    isLynelPresent = true; 
+
+                    enemies.push({
+                        x: canvas.width / 2 - 42, y: 80, width: 85, height: 85,
+                        type: { name: 'Lynel', points: wave * 150, matrix: ART_LYNEL },
+                        alive: true, isBoss: true, id: 'lynel', health: lynelMaxHealth, maxHealth: lynelMaxHealth
+                    });
+                } else {
+                    bossMaxHealth = wave * scalingMult;
+                    bossCurrentHealth = bossMaxHealth;
+
+                    enemies.push({
+                        x: isLynelPresent ? canvas.width / 2 - 110 : canvas.width / 2 - 40,
+                        y: 80, width: 80, height: 80,  
+                        type: { name: 'Boss Bokoblin', points: wave * 100, matrix: ART_BOSS_BOKOBLIN },
+                        alive: true, isBoss: true, id: 'boss_boko', health: bossMaxHealth, maxHealth: bossMaxHealth
+                    });
+
+                    if (isLynelPresent) {
+                        lynelMaxHealth = wave * 15;
+                        lynelCurrentHealth = lynelMaxHealth;
+                        enemies.push({
+                            x: canvas.width / 2 + 30, y: 80, width: 85, height: 85,
+                            type: { name: 'Lynel', points: 500, matrix: ART_LYNEL },
+                            alive: true, isBoss: true, id: 'lynel', health: lynelMaxHealth, maxHealth: lynelMaxHealth
+                        });
+                    }
+                }
+            } else {
+                baseEnemySpeed = 60 + (wave * 10);
+                currentEnemySpeed = baseEnemySpeed;
+                enemyShootChance = 0.35 + (wave * 0.08);
+
+                const startX = gameMode === 'coop' ? 90 : 160;
+                const startY = 60;
+                const spacingX = 75;
+                const spacingY = 50;
+                const currentPool = isMoblinWave ? ENEMY_TYPES_MOBLIN : ENEMY_TYPES_NORMAL;
+
+                for (let row = 0; row < enemyRows; row++) {
+                    for (let col = 0; col < enemyCols; col++) {
+                        enemies.push({
+                            x: startX + col * spacingX, y: startY + row * spacingY,
+                            width: 32, height: 32, type: currentPool[row],
+                            alive: true, isBoss: false, health: 1, maxHealth: 1
+                        });
+                    }
+                }
+            }
+            updateUI();
+        }
+
+        const ENEMY_TYPES_NORMAL = [
+            { name: 'Construct', points: 40, matrix: ART_CONSTRUCT },
+            { name: 'Lizalfos', points: 30, matrix: ART_LIZALFOS },
+            { name: 'Octorok', points: 20, matrix: ART_OCTOROK },
+            { name: 'Bokoblin', points: 10, matrix: ART_BOKOBLIN }
+        ];
+
+        const ENEMY_TYPES_MOBLIN = [
+            { name: 'Moblin', points: 50, matrix: ART_MOBLIN },
+            { name: 'Horriblin', points: 35, matrix: ART_HORRIBLIN },
+            { name: 'Lizalfos', points: 30, matrix: ART_LIZALFOS },
+            { name: 'Bokoblin', points: 10, matrix: ART_BOKOBLIN }
+        ];
+
+        function startNextWave() {
+            if (isBossWave) {
+                if (p1.alive && (gameMode === 'link' || gameMode === 'coop')) p1.shields = p1.maxShields;
+                if (p2.alive && (gameMode === 'zelda' || gameMode === 'coop')) p2.shields = p2.maxShields;
+            }
+            wave++;
+
+            if (wave % 5 === 0) {
+                if (p1.alive && p1.hasRegen && p1.lives < p1.maxLives) p1.lives++;
+                if (p2.alive && p2.hasRegen && p2.lives < p2.maxLives) p2.lives++;
+            }
+
+            initGame(false);
+        }
+
+        function updateUI() {
+            scoreVal.textContent = String(score).padStart(4, '0');
+            waveVal.textContent = wave;
+
+            if (p1.alive && (gameMode === 'link' || gameMode === 'coop')) {
+                p1Hearts.textContent = '❤️'.repeat(p1.lives);
+                p1Shield.textContent = p1.shields > 0 ? '⬧'.repeat(p1.shields) : 'EMPTY';
+                let cP1 = p1.attackCount % SPECIAL_ATTACK_INTERVAL;
+                if (cP1 === 0 && p1.attackCount > 0) {
+                    p1Charge.textContent = "READY"; p1Charge.className = "ready-blink";
+                } else {
+                    p1Charge.textContent = `${cP1}/${SPECIAL_ATTACK_INTERVAL}`; p1Charge.className = "charge-txt";
+                }
+            } else if (gameMode === 'link' || gameMode === 'coop') {
+                p1Hearts.textContent = '☠️ FALLEN'; p1Shield.textContent = '---'; p1Charge.textContent = '---'; p1Charge.className = "";
+            }
+
+            if (p2.alive && (gameMode === 'zelda' || gameMode === 'coop')) {
+                p2Hearts.textContent = '❤️'.repeat(p2.lives);
+                p2Shield.textContent = p2.shields > 0 ? '⬧'.repeat(p2.shields) : 'EMPTY';
+                let cP2 = p2.attackCount % SPECIAL_ATTACK_INTERVAL;
+                if (cP2 === 0 && p2.attackCount > 0) {
+                    p2Charge.textContent = "READY"; p2Charge.className = "ready-blink";
+                } else {
+                    p2Charge.textContent = `${cP2}/${SPECIAL_ATTACK_INTERVAL}`; p2Charge.className = "charge-txt";
+                }
+            } else if (gameMode === 'zelda' || gameMode === 'coop') {
+                p2Hearts.textContent = '☠️ FALLEN'; p2Shield.textContent = '---'; p2Charge.textContent = '---'; p2Charge.className = "";
+            }
+        }
+
+        function fireBullet(playerObj, bulletColor) {
+            if (playerBullets.filter(b => b.owner === playerObj).length < 7) {
+                playerObj.attackCount++;
+                let isSpecial = (playerObj.attackCount % SPECIAL_ATTACK_INTERVAL === 0);
+                 
+                if (isSpecial && playerObj.id === 'link') {
+                    const slashWidth = 32; const slashHeight = 10;
+                    const bX = playerObj.x + playerObj.width / 2 - slashWidth / 2;
+                    playerBullets.push({ x: bX, y: playerObj.y, width: slashWidth, height: slashHeight, special: true, color: bulletColor, owner: playerObj, vx: -160, pieceCount: 1, hitEnemies: [], damage: playerObj.damage });
+                    playerBullets.push({ x: bX, y: playerObj.y, width: slashWidth, height: slashHeight, special: true, color: bulletColor, owner: playerObj, vx: 0, pieceCount: 1, hitEnemies: [], damage: playerObj.damage });
+                    playerBullets.push({ x: bX, y: playerObj.y, width: slashWidth, height: slashHeight, special: true, color: bulletColor, owner: playerObj, vx: 160, pieceCount: 1, hitEnemies: [], damage: playerObj.damage });
+                } else {
+                    let bWidth = isSpecial ? (playerObj.id === 'zelda' ? 12 : 48) : 4;
+                    let bHeight = isSpecial ? (playerObj.id === 'zelda' ? 40 : 8) : 16;
+                    let bX = playerObj.x + playerObj.width / 2 - bWidth / 2;
+
+                    playerBullets.push({ x: bX, y: playerObj.y, width: bWidth, height: bHeight, special: isSpecial, color: bulletColor, owner: playerObj, vx: 0, pierceCount: isSpecial ? 3 : 1, hitEnemies: [], damage: playerObj.damage });
+                }
+                updateUI();
+            }
+        }
+
+        function rectIntersect(r1, r2) {
+            return !(r2.x > r1.x + r1.width || r2.x + r2.width < r1.x || r2.y > r1.y + r1.height || r2.y + r2.height < r1.y);
+        }
+
+        function handlePlayerDamage(playerObj) {
+            if (playerObj.shields > 0) { playerObj.shields--; } else { playerObj.lives--; }
+            updateUI();
+            if (playerObj.lives <= 0) playerObj.alive = false;
+            if (!p1.alive && !p2.alive) gameOver();
+        }
+
+        function spawnPhantomGanon() {
+            phantomGanonSpawned = true;
+            whiteFlashTimer = 0.5; 
+            currentEnemySpeed = 160; 
+            enemyShootChance = 3.5; 
+
+            if (p1.alive && (gameMode === 'link' || gameMode === 'coop')) p1.shields = p1.maxShields;
+            if (p2.alive && (gameMode === 'zelda' || gameMode === 'coop')) p2.shields = p2.maxShields;
+
+            bossMaxHealth = gameMode === 'coop' ? 40 : 25;
+            bossCurrentHealth = bossMaxHealth;
+
+            enemies.push({
+                x: canvas.width / 2 - 30, y: 50,
+                width: 60, height: 75,
+                type: { name: 'Phantom Ganon', points: 1000, matrix: ART_PHANTOM_GANON },
+                alive: true, isBoss: true, id: 'phantom_ganon', health: bossMaxHealth, maxHealth: bossMaxHealth
+            });
+            updateUI();
+        }
+
+        function registerEnemyDefeat(enemy) {
+            enemy.alive = false;
+            score += enemy.type.points;
+            enemiesDefeated++;
+            
+            if (enemy.isBoss && enemy.id === 'lynel') {
+                if (gameMode === 'link' || gameMode === 'coop') { p1.alive = true; p1.lives = p1.maxLives; p1.shields = p1.maxShields; }
+                if (gameMode === 'zelda' || gameMode === 'coop') { p2.alive = true; p2.lives = p2.maxLives; p2.shields = p2.maxShields; }
+            }
+
+            if (enemy.isBoss && enemy.id === 'phantom_ganon') {
+                if (gameMode === 'link' || gameMode === 'coop') {
+                    p1.alive = true;
+                    p1.maxLives = Math.max(p1.maxLives, 4);
+                    p1.lives = p1.maxLives;
+                    p1.shields = p1.maxShields;
+                }
+                if (gameMode === 'zelda' || gameMode === 'coop') {
+                    p2.alive = true;
+                    p2.maxLives = Math.max(p2.maxLives, 4);
+                    p2.lives = p2.maxLives;
+                    p2.shields = p2.maxShields;
+                }
+                updateUI();
+                setTimeout(openShopScreen, 800); 
+                return;
+            }
+
+            if (enemiesDefeated % powerupInterval === 0) triggerGustPushback();
+            updateUI();
+        }
+
+        function triggerGustPushback() {
+            gustVisualTimer = 0.4; 
+            enemies.forEach(enemy => { if (enemy.alive) enemy.y = Math.max(30, enemy.y - enemyDropDistance); });
+        }
+
+        function update(dt) {
+            if (gustVisualTimer > 0) gustVisualTimer -= dt;
+            if (whiteFlashTimer > 0) whiteFlashTimer -= dt;
+
+            if (p1.alive && (gameMode === 'link' || gameMode === 'coop')) {
+                if (keys['ArrowLeft'] && p1.x > 0) p1.x -= PLAYER_SPEED * dt;
+                if (keys['ArrowRight'] && p1.x < canvas.width - p1.width) p1.x += PLAYER_SPEED * dt;
+            }
+
+            if (p2.alive && (gameMode === 'zelda' || gameMode === 'coop')) {
+                if (keys['KeyA'] && p2.x > 0) p2.x -= PLAYER_SPEED * dt;
+                if (keys['KeyD'] && p2.x < canvas.width - p2.width) p2.x += PLAYER_SPEED * dt;
+            }
+
+            for (let i = playerBullets.length - 1; i >= 0; i--) {
+                playerBullets[i].y -= BULLET_SPEED * dt;
+                if (playerBullets[i].vx) playerBullets[i].x += playerBullets[i].vx * dt;
+                if (playerBullets[i].y < 0 || playerBullets[i].x < -50 || playerBullets[i].x > canvas.width + 50) {
+                    playerBullets.splice(i, 1);
+                }
+            }
+
+            for (let i = enemyBullets.length - 1; i >= 0; i--) {
+                enemyBullets[i].y += enemyBullets[i].speed * dt;
+                if (enemyBullets[i].vx) enemyBullets[i].x += enemyBullets[i].vx * dt; 
+
+                let targetHit = false;
+                if (p1.alive && rectIntersect(enemyBullets[i], p1)) { handlePlayerDamage(p1); targetHit = true; } 
+                else if (p2.alive && rectIntersect(enemyBullets[i], p2)) { handlePlayerDamage(p2); targetHit = true; }
+
+                if (targetHit) {
+                    enemyBullets.splice(i, 1);
+                    if (!p1.alive && !p2.alive) return;
+                    continue;
+                }
+                if (enemyBullets[i].y > canvas.height || enemyBullets[i].x < -20 || enemyBullets[i].x > canvas.width + 20) {
+                    enemyBullets.splice(i, 1);
+                }
+            }
+
+            let activeEnemies = enemies.filter(e => e.alive);
+            
+            if (isGloomWave && activeEnemies.length === 0 && !phantomGanonSpawned) {
+                spawnPhantomGanon();
+                return;
+            }
+
+            if (activeEnemies.length === 0 && !shopScreen.classList.contains('hidden')) { return; }
+            if (activeEnemies.length === 0 && phantomGanonSpawned) { return; } 
+            if (activeEnemies.length === 0) { startNextWave(); return; }
+
+            let hitEdge = false;
+            let lowestEnemyY = 0;
+            activeEnemies.forEach(enemy => {
+                enemy.x += currentEnemySpeed * enemyDirection * dt;
+                if (enemy.x <= 15 || enemy.x >= canvas.width - enemy.width - 15) hitEdge = true;
+                if (enemy.y + enemy.height > lowestEnemyY) lowestEnemyY = enemy.y + enemy.height;
+            });
+
+            if (lowestEnemyY >= (canvas.height - 60)) { gameOver(); return; }
+
+            if (hitEdge) {
+                enemyDirection *= -1;
+                enemies.forEach(enemy => {
+                    enemy.y += (isBossWave || isGloomWave) ? 14 : enemyDropDistance;
+                    enemy.x += enemyDirection > 0 ? 5 : -5;
+                });
+                if (!isBossWave && !isGloomWave) currentEnemySpeed += (gameMode === 'coop' ? 12 : 8);
+            }
+
+            if (Math.random() < enemyShootChance * dt && activeEnemies.length > 0) {
+                let randomEnemy = activeEnemies[Math.floor(Math.random() * activeEnemies.length)];
+                
+                if (randomEnemy.isBoss) {
+                    if (randomEnemy.id === 'lynel') {
+                        if (Math.random() < 0.5) {
+                            let originX = randomEnemy.x + randomEnemy.width / 2;
+                            let originY = randomEnemy.y + randomEnemy.height - 10;
+                            let horizontalSpreads = [-120, -60, 0, 60, 120]; 
+                            horizontalSpreads.forEach(vx => {
+                                enemyBullets.push({ x: originX - 3, y: originY, width: 6, height: 18, speed: ENEMY_BULLET_SPEED * 1.35, vx: vx, isGloomArrow: true, isBoulder: false });
+                            });
+                        }
+                    } else if (randomEnemy.id === 'phantom_ganon') {
+                        let originX = randomEnemy.x + randomEnemy.width / 2;
+                        let originY = randomEnemy.y + randomEnemy.height;
+                        let tripleSpreads = [-90, 0, 90];
+                        tripleSpreads.forEach(vx => {
+                            enemyBullets.push({ x: originX - 4, y: originY, width: 8, height: 16, speed: ENEMY_BULLET_SPEED * 1.4, vx: vx, isGloomArrow: true, isBoulder: false });
+                        });
+                    } else {
+                        enemyBullets.push({ x: randomEnemy.x + randomEnemy.width / 2 - 10, y: randomEnemy.y + randomEnemy.height, width: 20, height: 20, speed: ENEMY_BULLET_SPEED * 1.2, isBoulder: true });
+                    }
+                } else if (isGloomWave) {
+                    enemyBullets.push({ x: randomEnemy.x + randomEnemy.width / 2 - 3, y: randomEnemy.y + randomEnemy.height, width: 7, height: 14, speed: ENEMY_BULLET_SPEED * 1.3, isGloomArrow: true, isBoulder: false });
+                } else {
+                    enemyBullets.push({ x: randomEnemy.x + randomEnemy.width / 2 - 3, y: randomEnemy.y + randomEnemy.height, width: 6, height: 10, speed: ENEMY_BULLET_SPEED, isBoulder: false });
+                }
+            }
+
+            for (let i = playerBullets.length - 1; i >= 0; i--) {
+                let bullet = playerBullets[i]; let bulletRemoved = false;
+                for (let j = 0; j < enemies.length; j++) {
+                    let enemy = enemies[j];
+                    if (enemy.alive && rectIntersect(bullet, enemy)) {
+                        if (bullet.hitEnemies && bullet.hitEnemies.includes(enemy)) continue;
+                        if (bullet.hitEnemies) bullet.hitEnemies.push(enemy);
+
+                        let damageDealt = bullet.damage || 1;
+                        let isWeaponMasteryActive = bullet.owner && bullet.owner.doubleDamage;
+                        let convertsToPierce = isWeaponMasteryActive && (damageDealt > enemy.health);
+
+                        enemy.health -= damageDealt;
+
+                        if (enemy.isBoss) {
+                            if (enemy.id === 'lynel') {
+                                lynelCurrentHealth = enemy.health;
+                                if (enemy.health <= 0) { registerEnemyDefeat(enemy); isLynelPresent = false; }
+                            } else if (enemy.id === 'phantom_ganon') {
+                                bossCurrentHealth = enemy.health;
+                                if (enemy.health <= 0) { registerEnemyDefeat(enemy); break; }
+                            } else {
+                                bossCurrentHealth = enemy.health;
+                                if (enemy.health <= 0) { registerEnemyDefeat(enemy); }
+                            }
+                        } else {
+                            if (enemy.health <= 0) registerEnemyDefeat(enemy);
+                        }
+
+                        if (convertsToPierce) {
+                            continue; 
+                        } else if (bullet.pierceCount) {
+                            bullet.pierceCount--; 
+                            if (bullet.pierceCount <= 0) { playerBullets.splice(i, 1); bulletRemoved = true; break; }
+                        } else {
+                            playerBullets.splice(i, 1); bulletRemoved = true; break;
+                        }
+                    }
+                }
+                if (bulletRemoved) continue;
+            }
+        }
+
+        function drawPixelSprite(matrix, x, y, width, height) {
+            drawPixelSpriteOnContext(ctx, matrix, x, y, width, height);
+        }
+
+        function drawPixelSpriteOnContext(targetCtx, matrix, x, y, width, height) {
+            if (!matrix || !matrix.length) return;
+            const gridRows = matrix.length; 
+            const gridCols = matrix[0].length;
+            const pixelW = width / gridCols;
+            const pixelH = height / gridRows;
+            for (let row = 0; row < gridRows; row++) {
+                for (let col = 0; col < gridCols; col++) {
+                    const char = matrix[row][col];
+                    if (char !== '.') {
+                        targetCtx.fillStyle = pixelPalette[char] || '#ffffff';
+                        targetCtx.fillRect(Math.floor(x + col * pixelW), Math.floor(y + row * pixelH), Math.ceil(pixelW), Math.ceil(pixelH));
+                    }
+                }
+            }
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            if (isGloomWave) {
+                ctx.fillStyle = 'rgba(74, 13, 13, 0.1)'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+                ctx.font = '10px "Press Start 2P"'; ctx.fillStyle = '#ff0055'; ctx.textAlign = 'center';
+                ctx.fillText(phantomGanonSpawned ? '☠️ ELIMINATE PHANTOM GANON ☠️' : '⚠️ WARNING: GLOOM HANDS DETECTED ⚠️', canvas.width / 2, 35);
+
+                if (phantomGanonSpawned && bossCurrentHealth > 0) {
+                    let barWidth = 320; let barHeight = 12;
+                    let barX = canvas.width / 2 - barWidth / 2;
+                    ctx.strokeStyle = '#ff00ff'; ctx.lineWidth = 3; ctx.strokeRect(barX, 48, barWidth, barHeight);
+                    ctx.fillStyle = '#4a0d0d'; ctx.fillRect(barX, 48, barWidth, barHeight);
+                    ctx.fillStyle = '#ff0055'; ctx.fillRect(barX, 48, (bossCurrentHealth / bossMaxHealth) * barWidth, barHeight);
+                }
+            } else if (isBossWave) {
+                let barWidth = 280; let barHeight = 10;
+                if (bossCurrentHealth > 0) {
+                    let barX = isLynelPresent ? 60 : canvas.width / 2 - barWidth / 2;
+                    ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.strokeRect(barX, 25, barWidth, barHeight);
+                    ctx.fillStyle = '#ff3b3b'; ctx.fillRect(barX, 25, (bossCurrentHealth / bossMaxHealth) * barWidth, barHeight);
+                    ctx.font = '8px "Press Start 2P"'; ctx.textAlign = 'left'; ctx.fillText('BOSS BOKOBLIN', barX, 17);
+                }
+                if (isLynelPresent && lynelCurrentHealth > 0) {
+                    let isSolo = (enemies.filter(e => e.alive && e.id === 'boss_boko').length === 0);
+                    let barX = isSolo ? canvas.width / 2 - barWidth / 2 : canvas.width - barWidth - 60;
+                    ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.strokeRect(barX, 25, barWidth, barHeight);
+                    ctx.fillStyle = '#ffffff'; ctx.fillRect(barX, 25, (lynelCurrentHealth / lynelMaxHealth) * barWidth, barHeight);
+                    ctx.fillStyle = '#ffaa00'; ctx.font = '8px "Press Start 2P"'; ctx.textAlign = 'left'; 
+                    ctx.fillText(isSolo ? '★ APEX LYNEL ★' : 'ARMORED LYNEL', barX, 17);
+                }
+            }
+
+            if (p1.alive && (gameMode === 'link' || gameMode === 'coop')) {
+                let g = ctx.createRadialGradient(p1.x + 20, p1.y + 20, 2, p1.x + 20, p1.y + 20, p1.width);
+                g.addColorStop(0, p1.shields > 0 ? 'rgba(0,172,193,0.4)' : 'rgba(78,242,210,0.15)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+                ctx.fillStyle = g; ctx.fillRect(p1.x - 12, p1.y - 12, p1.width + 24, p1.height + 24);
+                drawPixelSprite(ART_LINK, p1.x, p1.y, p1.width, p1.height);
+            }
+            if (p2.alive && (gameMode === 'zelda' || gameMode === 'coop')) {
+                let g = ctx.createRadialGradient(p2.x + 20, p2.y + 20, 2, p2.x + 20, p2.y + 20, p2.width);
+                g.addColorStop(0, p2.shields > 0 ? 'rgba(230,81,0,0.4)' : 'rgba(255,183,77,0.15)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+                ctx.fillStyle = g; ctx.fillRect(p2.x - 12, p2.y - 12, p2.width + 24, p2.height + 24);
+                drawPixelSprite(ART_ZELDA, p2.x, p2.y, p2.width, p2.height);
+            }
+
+            playerBullets.forEach(b => {
+                if (b.special && b.owner.id === 'zelda') {
+                    let midX = b.x + b.width / 2;
+                    ctx.fillStyle = 'rgba(255, 235, 59, 0.3)'; ctx.fillRect(b.x - 4, b.y, b.width + 8, b.height);
+                    ctx.fillStyle = '#ffffff'; ctx.fillRect(midX - 2, b.y, 4, b.height);
+                    ctx.fillStyle = '#ffeb3b'; ctx.beginPath(); ctx.moveTo(midX, b.y); ctx.lineTo(midX - 6, b.y + 8); ctx.lineTo(midX + 6, b.y + 8); ctx.closePath(); ctx.fill();
+                } else {
+                    ctx.fillStyle = b.color; ctx.fillRect(b.x, b.y, b.width, b.height);
+                    if (b.special) { ctx.fillStyle = 'rgba(255,255,255,0.4)'; ctx.fillRect(b.x - 4, b.y - 2, b.width + 8, b.height + 4); }
+                }
+            });
+
+            enemies.forEach(e => { if (e.alive) drawPixelSprite(e.type.matrix, e.x, e.y, e.width, e.height); });
+
+            enemyBullets.forEach(b => {
+                if (b.isGloomArrow) {
+                    ctx.fillStyle = '#4a0d0d'; ctx.fillRect(b.x - 2, b.y, b.width + 4, b.height);
+                    ctx.fillStyle = '#ff00ff'; ctx.fillRect(b.x, b.y + 2, b.width, b.height - 4);
+                } else {
+                    ctx.fillStyle = b.isBoulder ? '#800020' : '#ff0055'; ctx.fillRect(b.x, b.y, b.width, b.height);
+                    if (b.isBoulder) { ctx.fillStyle = '#ff0055'; ctx.fillRect(b.x + 4, b.y + 4, b.width - 8, b.height - 8); }
+                }
+            });
+
+            if (gustVisualTimer > 0) {
+                ctx.fillStyle = `rgba(78,242,210, ${gustVisualTimer * 0.4})`; ctx.fillRect(0, 0, canvas.width, canvas.height);
+                ctx.strokeStyle = 'rgba(255,255,255,0.4)'; ctx.lineWidth = 2;
+                for (let i = 0; i < 5; i++) {
+                    let lx = (canvas.width / 4) * i + (gustVisualTimer * 200) % 50; let ly = canvas.height * (gustVisualTimer / 0.4) - (i * 40);
+                    ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(lx + 15, ly - 30); ctx.stroke();
+                }
+                ctx.fillStyle = '#ffeb3b'; ctx.font = '10px "Press Start 2P"'; ctx.textAlign = 'center'; ctx.fillText('★ ZONAI GUST GALE! ★', canvas.width / 2, canvas.height / 2);
+            }
+
+            if (whiteFlashTimer > 0) {
+                ctx.fillStyle = `rgba(255, 255, 255, ${whiteFlashTimer * 2.0})`;
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+            }
+        }
+
+        function drawPauseOverlay() {
+            ctx.fillStyle = 'rgba(2, 7, 5, 0.78)'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = '#4ef2d2'; ctx.font = '14px "Press Start 2P"'; ctx.textAlign = 'center'; 
+            ctx.fillText('GAME PAUSED', canvas.width / 2, canvas.height / 2 - 50);
+            
+            ctx.fillStyle = '#ffeb3b'; ctx.font = '8px "Press Start 2P"'; 
+            ctx.fillText('PRESS ESC / P TO RESUME', canvas.width / 2, canvas.height / 2 - 15);
+
+            ctx.fillStyle = '#ffffff';
+            ctx.fillText('PRESS [ I ] FOR COMPENDIUM INDEX', canvas.width / 2, canvas.height / 2 + 15);
+            
+            ctx.fillStyle = '#ff3b3b';
+            ctx.fillText('PRESS [ M ] TO RETURN TO MAIN MENU', canvas.width / 2, canvas.height / 2 + 45);
+        }
+
+        window.addEventListener('keydown', e => {
+            if (gameRunning && isPaused) {
+                if (e.code === 'KeyI') {
+                    openCompendium('pause');
+                } else if (e.code === 'KeyM') {
+                    returnToMainMenu();
+                }
+            }
+        });
+
+        function returnToMainMenu() {
+            gameRunning = false;
+            isPaused = false;
+            p1Panel.classList.add('hidden-ui');
+            p2Panel.classList.add('hidden-ui');
+            controlsInfo.innerHTML = "";
+
+            startScreen.classList.remove('hidden');
+            gameoverScreen.classList.add('hidden');
+            compendiumScreen.classList.add('hidden');
+            shopScreen.classList.add('hidden');
+        }
+
+        function gameOver() {
+            gameRunning = false;
+            gameoverScreen.classList.remove('hidden');
+            gameoverMsg.textContent = `The kingdom falls... You reached Wave ${wave} with ${score} Rupees.`;
+        }
+
+        function gameLoop(currentTime) {
+            if (!gameRunning) return;
+            requestAnimationFrame(gameLoop);
+            
+            let dt = (currentTime - lastTime) / 1000;
+            if (dt > 0.1) dt = 0.1; 
+            lastTime = currentTime;
+
+            if (isPaused || !compendiumScreen.classList.contains('hidden') || !shopScreen.classList.contains('hidden')) { 
+                draw(); 
+                if (isPaused && compendiumScreen.classList.contains('hidden')) drawPauseOverlay(); 
+                return; 
+            }
+            
+            update(dt);
+            draw();
+        }
+    </script>
+</body>
+</html>
